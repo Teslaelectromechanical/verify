@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>التحقق من التوقيع الإلكتروني — Tesla Group</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1520);--ink:light-dark(#0b2545,#e7edf6);--mut:light-dark(#5b6475,#9aa7ba);--line:light-dark(#dfe5ee,#26324a);--card:light-dark(#f6f8fb,#162036);--ok:#1e7b45;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif}
+.band{max-width:640px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.seal{border-radius:16px;padding:20px;border:2px solid var(--line);background:var(--card)}
+.ok{border-color:var(--ok)}.bad{border-color:var(--bad)}
+.verdict{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700;margin:0 0 14px}
+.ok .verdict{color:var(--ok)}.bad .verdict{color:var(--bad)}
+.ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:26px;flex:none}
+.ok .ic{background:var(--ok)}.bad .ic{background:var(--bad)}
+dl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:6px 12px;margin:0}
+dt{color:var(--mut)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.ltr{direction:ltr;text-align:right}
+.hint{margin-top:14px;font-size:14px;color:var(--mut)}
+details{margin-top:22px;font-size:14px}summary{cursor:pointer;color:var(--mut)}
+textarea{width:100%;min-height:90px;font:14px monospace;margin-top:8px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);direction:ltr}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);margin-top:8px;cursor:pointer}
+.foot{margin-top:26px;font-size:12px;color:var(--mut)}
+</style></head><body><div class="band">
+<h1>التحقق من التوقيع الإلكتروني</h1>
+<p class="sub">Tesla Group — المحاسب محمد حسين عزام</p>
+<div class="seal" id="seal"><p class="verdict"><span class="ic">…</span><span>جاري التحقق…</span></p></div>
+<details><summary>تحقق يدوي (الصق نص الكود)</summary><textarea id="tx" placeholder="الصق الرابط أو البيانات هنا"></textarea><button id="go">تحقق</button></details>
+<p class="foot">التحقق بيتم على جهازك بتوقيع رقمي Ed25519. الصفحة دي مفيهاش أي بيانات — البيانات جاية من الكود المطبوع على السند بس.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tweetnacl/1.0.3/nacl-fast.min.js"></script>
+<script>{
+const PUB="66e478e0dfee8d4fa96fc6255ed6248bed30b52767472d41b99ee760e0e80104";
+const CO={T:"تسلا للأعمال الكهروميكانيكية",R:"رحيق الصحراء للأعمال الكهروميكانيكية",S:"سيفكس شيلد للتجارة",E:"تسلا إيدج لصيانة المباني",G:"مجموعة تسلا"};
+const seal=document.getElementById("seal");
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const b64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const hex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+function bad(msg){seal.className="seal bad";seal.innerHTML=`<p class="verdict"><span class="ic">✗</span><span>غير صحيح</span></p><p>${esc(msg)}</p>`}
+function run(raw){
+ try{
+  raw=(raw||"").trim();const i=raw.indexOf("#");if(i>=0)raw=raw.slice(i+1);
+  if(!raw){bad("مفيش بيانات — امسح الكود اللي على السند.");return}
+  const [d,s]=raw.split(".");if(!d||!s){bad("الكود ناقص أو متعدّل.");return}
+  const pb=b64u(d),sg=b64u(s);
+  const ok=window.nacl&&nacl.sign.detached.verify(pb,sg,hex(PUB));
+  const p=new TextDecoder().decode(pb).split("|");
+  if(!ok||p[0]!=="TSL"){bad("التوقيع مش مطابق — السند مزوّر أو بياناته اتعدّلت.");return}
+  const fp=Array.from(sg.slice(0,10)).map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase().match(/.{4}/g).join("-");
+  const rows=[["رقم التوقيع",p[1],1],["المستند",p[2],1],["الشركة",CO[p[3]]||p[3]],["كود الموظف",p[4],1],["الاسم",p[5],1],["المبلغ","AED "+Number(p[6]).toLocaleString("en",{minimumFractionDigits:2}),1],["تاريخ التوقيع",p[7],1],["الموقّع","المحاسب محمد حسين عزام"],["بصمة التوقيع",fp,1]];
+  seal.className="seal ok";
+  seal.innerHTML=`<p class="verdict"><span class="ic">✓</span><span>توقيع صحيح</span></p><dl>${rows.map(([k,v,l])=>`<dt>${k}</dt><dd${l?' class="ltr"':''}>${esc(v)}</dd>`).join("")}</dl><p class="hint">قارن البيانات دي بالسند الورقي — لازم تكون مطابقة. لو المبلغ أو الاسم على الورقة مختلف، الورقة متعدّلة.</p>`;
+ }catch(e){bad("الكود مش مقروء أو متعدّل.")}
+}
+document.getElementById("go").addEventListener("click",()=>run(document.getElementById("tx").value));
+window.addEventListener("hashchange",()=>run(location.hash));
+const start=()=>run(location.hash);
+if(window.nacl)start();else window.addEventListener("load",start);
+}</script>
+</body></html>
